@@ -34,6 +34,21 @@ div[data-testid="stMetric"] {
     padding: 15px;
     border-radius: 10px;
 }
+
+/* Streamlit-Symbol unten rechts ausblenden */
+[data-testid="stStatusWidget"] {
+    display: none !important;
+}
+
+/* Streamlit-Menü ausblenden */
+#MainMenu {
+    visibility: hidden;
+}
+
+/* Streamlit-Footer ausblenden */
+footer {
+    visibility: hidden;
+}
 </style>
 """, unsafe_allow_html=True)
 
