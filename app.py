@@ -1,909 +1,125 @@
-import streamlit as st
-from streamlit_autorefresh import st_autorefresh
-import pandas as pd
-import database
-import tankerkonig
-
-from datetime import datetime
-from pathlib import Path
-from html import escape
-from PIL import Image
-
-ICON_PATH = Path(__file__).parent / "fuelsmart_icon.png"
-
-with Image.open(ICON_PATH) as bild:
-    app_icon = bild.copy()
-
-st.set_page_config(
-    page_title="FuelSmart | Smarter tanken",
-    page_icon=app_icon,
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-refresh_count = st_autorefresh(
-    interval=5 * 60 * 1000,
-    key="fuelsmart_auto_refresh"
-)
-
-database.init_db()
-
-
-# ==========================================
-# DESIGN
-# ==========================================
-
-st.markdown("""
-<style>
-:root {
-    color-scheme: light;
-}
-
-.stApp {
-    background: #f3f7fb;
-    color: #14283c;
-}
-
-[data-testid="stSidebar"] {
-    background: linear-gradient(
-        165deg,
-        #071b31 0%,
-        #103757 100%
-    );
-}
-
-[data-testid="stSidebar"] * {
-    color: #f1f8fc;
-}
-
-[data-testid="stSidebar"] input,
-[data-testid="stSidebar"] [data-baseweb="select"] * {
-    color: #122d44 !important;
-}
-
-h1, h2, h3 {
-    color: #102b46 !important;
-}
-
-[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #e1edf4;
-    border-radius: 18px;
-    padding: 20px;
-    box-shadow: 0 7px 22px rgba(8,39,67,0.06);
-}
-
-[data-testid="stMetricValue"] {
-    color: #087f82;
-    font-weight: 750;
-}
-
-.stButton > button {
-    border-radius: 11px;
-    border-color: #b7d7df;
-}
-
-.stButton > button:hover {
-    border-color: #00b8b6;
-    color: #007f82;
-}
-
-[data-testid="stDataFrame"],
-[data-testid="stAlert"] {
-    border-radius: 14px;
-}
-
-.fs-hero {
-    padding: 34px 32px;
-    border-radius: 22px;
-    background: linear-gradient(
-        115deg,
-        #071d34 0%,
-        #123e5e 65%,
-        #087e84 100%
-    );
-    color: white;
-    margin-bottom: 25px;
-}
-
-.fs-hero h1 {
-    color: white !important;
-    font-size: clamp(2rem, 5vw, 3.2rem);
-}
-
-.fs-hero p {
-    color: #d8eaf2;
-}
-
-.fs-tag {
-    display: inline-block;
-    background: rgba(0,218,206,.16);
-    color: #90fff1;
-    padding: 7px 12px;
-    border-radius: 999px;
-    margin-top: 20px;
-}
-
-@media (max-width: 700px) {
-    .fs-hero {
-        padding: 24px 20px;
-        border-radius: 16px;
-    }
-
-    .fs-hero h1 {
-        font-size: 2rem;
-    }
-
-    [data-testid="stMetric"] {
-        padding: 15px;
-    }
-}
-/* Preisvergleich: dunkle Schrift auf hellem Hintergrund */
-[data-testid="stDataFrame"] {
-    color: #14283c !important;
-    background-color: #ffffff !important;
-}
-
-[data-testid="stDataFrame"] * {
-    color: #14283c !important;
-}
-
-[data-testid="stVegaLiteChart"],
-[data-testid="stArrowVegaLiteChart"] {
-    background-color: #ffffff !important;
-    color: #14283c !important;
-}
-#MainMenu, footer {
-    visibility: hidden;
-}
-</style>
-""", unsafe_allow_html=True)
-
-
-# ==========================================
-# DATEN LADEN
-# ==========================================
-
-tankstellen = database.get_tankstellen()
-favoriten = database.get_favoriten()
-api_favoriten = database.get_api_favoriten()
-
-api_favoriten_ids = [
-    str(t["tankstelle_id"])
-    for t in api_favoriten
-]
-
-
-# ==========================================
-# SEITENLEISTE
-# ==========================================
-
-st.sidebar.title("⛽ FuelSmart")
-st.sidebar.caption("SMARTER TANKEN · MEHR SPAREN")
-
-seite = st.sidebar.radio(
-    "Navigation",
-    [
-        "Dashboard",
-        "Tankstellen",
-        "Preisvergleich",
-        "Tankkosten",
-        "Favoriten",
-        "Tankstelle hinzufügen"
-    ]
-)
-
-kraftstoff = st.sidebar.selectbox(
-    "Kraftstoff auswählen",
-    ["e10", "super", "diesel"]
-)
-
-ort_suche = st.sidebar.text_input(
-    "📍 Dein Standort",
-    value="Ingolstadt"
-)
-
-umkreis = st.sidebar.selectbox(
-    "Suchradius",
-    [5, 10, 15, 20, 25],
-    index=1,
-    format_func=lambda km: f"{km} km"
-)
-
-st.sidebar.divider()
-st.sidebar.subheader("🔄 Live-Preise")
-
-aktualisieren = st.sidebar.button(
-    "🔄 Preise aktualisieren"
-)
-
-
-# ==========================================
-# AUTOMATISCHE LIVE-SUCHE
-# ==========================================
-
-suchparameter = (
-    ort_suche.strip().lower(),
-    umkreis,
-    kraftstoff
-)
-
-neue_suche_noetig = (
-    st.session_state.get("api_suchparameter")
-    != suchparameter
-)
-
-zeit_refresh_noetig = (
-    st.session_state.get("api_refresh_count")
-    != refresh_count
-)
-
-if neue_suche_noetig or aktualisieren or zeit_refresh_noetig:
-
-    with st.spinner("Lade aktuelle Tankstellenpreise..."):
-
-        try:
-            lat, lng = tankerkonig.ort_zu_koordinaten(
-                ort_suche
-            )
-
-            if lat is not None:
-
-                api_key = st.secrets["TANKERKOENIG_API_KEY"]
-
-                api_ergebnisse, fehler = (
-                    tankerkonig.tankstellen_suchen(
-                        api_key,
-                        lat,
-                        lng,
-                        radius=umkreis,
-                        kraftstoff=kraftstoff
-                    )
-                )
-
-                if fehler:
-                    st.session_state["api_status"] = (
-                        f"Fehler: {fehler}"
-                    )
-                else:
-                    st.session_state["api_tankstellen"] = (
-                        api_ergebnisse or []
-                    )
-
-                    st.session_state["api_status"] = (
-                        f"{len(api_ergebnisse or [])} "
-                        "Tankstellen geladen"
-                    )
-
-                    st.session_state["letzte_aktualisierung"] = (
-                        datetime.now().strftime("%H:%M:%S")
-                    )
-
-            else:
-                st.session_state["api_status"] = (
-                    "Standort konnte nicht gefunden werden."
-                )
-
-            st.session_state["api_suchparameter"] = suchparameter
-
-        except Exception as fehler:
-            st.session_state["api_status"] = (
-                f"API-Fehler: {fehler}"
-            )
-
-st.session_state["api_refresh_count"] = refresh_count
-
-api_daten = st.session_state.get(
-    "api_tankstellen", []
-)
-
-letzte_aktualisierung = st.session_state.get(
-    "letzte_aktualisierung"
-)
-
-if letzte_aktualisierung:
-    st.sidebar.caption(
-        f"🕒 Letzte Aktualisierung: "
-        f"{letzte_aktualisierung} Uhr"
-    )
-
-st.sidebar.caption(
-    st.session_state.get(
-        "api_status",
-        "Noch keine Live-Daten geladen."
-    )
-)
-
-if st.sidebar.button("📍 Standort prüfen"):
-
-    lat, lng = tankerkonig.ort_zu_koordinaten(
-        ort_suche
-    )
-
-    if lat is not None:
-        st.sidebar.success("Standort gefunden!")
-        st.sidebar.write(f"Breitengrad: {lat}")
-        st.sidebar.write(f"Längengrad: {lng}")
-    else:
-        st.sidebar.error(
-            "Standort konnte nicht gefunden werden."
-        )
-
-
-# ==========================================
-# HILFSFUNKTIONEN
-# ==========================================
-
-def gueltiger_preis(tankstelle):
-    preis = tankstelle.get("price")
-    return (
-        isinstance(preis, (int, float))
-        and preis > 0
-    )
-
-
-preis_daten = [
-    t for t in api_daten
-    if gueltiger_preis(t)
-]
-
-
-# ==========================================
-# DASHBOARD
-# ==========================================
-
-if seite == "Dashboard":
-
-    st.markdown(
-        f"""
-        <div class="fs-hero">
-            <div style="color:#75e8e4;font-weight:bold">
-                FUELSMART · LIVE-SPRITPREISE
-            </div>
-            <h1>Smarter tanken.<br>Mehr sparen.</h1>
-            <p>
-                Vergleiche aktuelle Kraftstoffpreise,
-                entdecke günstige Tankstellen und
-                behalte deine Favoriten im Blick.
-            </p>
-            <span class="fs-tag">
-                📍 {escape(ort_suche)} ·
-                {kraftstoff.upper()} ·
-                {umkreis} km
-            </span>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.subheader("Dein Preisüberblick")
-
-    if preis_daten:
-
-        guenstigste = min(
-            preis_daten,
-            key=lambda t: t["price"]
-        )
-
-        durchschnitt = (
-            sum(t["price"] for t in preis_daten)
-            / len(preis_daten)
-        )
-
-        col1, col2, col3 = st.columns(3)
-
-        col1.metric(
-            "Tankstellen gefunden",
-            len(api_daten)
-        )
-
-        col2.metric(
-            "Günstigster Preis",
-            f"{guenstigste['price']:.3f} €"
-        )
-
-        col3.metric(
-            "Durchschnittspreis",
-            f"{durchschnitt:.3f} €"
-        )
-
-        st.divider()
-
-        st.subheader("🏆 Top 3 – Günstigste Tankstellen")
-
-        top_drei = sorted(
-            preis_daten,
-            key=lambda t: t["price"]
-        )[:3]
-
-        for nummer, t in enumerate(top_drei, 1):
-
-            with st.container(border=True):
-                st.write(
-                    f"**{nummer}. {t.get('name', 'Tankstelle')}**"
-                )
-                st.write(
-                    f"📍 {t.get('place', 'Unbekannt')}"
-                )
-                st.metric(
-                    "Preis pro Liter",
-                    f"{t['price']:.3f} €"
-                )
-
-        st.success(
-            f"Günstigste Tankstelle: "
-            f"{guenstigste.get('name', 'Tankstelle')} "
-            f"mit {guenstigste['price']:.3f} €."
-        )
-
-    else:
-        st.info(
-            "Noch keine Live-Preise vorhanden. "
-            "Bitte Standort oder API-Verbindung überprüfen."
-        )
-
-
-# ==========================================
-# TANKSTELLEN
-# ==========================================
-
-elif seite == "Tankstellen":
-
-    st.title("⛽ Alle Tankstellen")
-    st.write("Finde günstige Tankstellen in deiner Umgebung.")
-
-    if api_daten:
-
-        sortierung_api = st.selectbox(
-            "Tankstellen sortieren nach:",
-            ["Günstigster Preis", "Kürzeste Entfernung"]
-        )
-
-        if sortierung_api == "Günstigster Preis":
-            api_daten_sortiert = sorted(
-                api_daten,
-                key=lambda t: (
-                    t.get("price") is None,
-                    t.get("price")
-                    if isinstance(t.get("price"), (int, float))
-                    else 999
-                )
-            )
-        else:
-            api_daten_sortiert = sorted(
-                api_daten,
-                key=lambda t: (
-                    t.get("dist")
-                    if isinstance(t.get("dist"), (int, float))
-                    else 999
-                )
-            )
-
-        st.success(
-            f"{len(api_daten_sortiert)} Tankstellen gefunden!"
-        )
-
-        st.subheader("🗺️ Tankstellen auf der Karte")
-
-        karten_punkte = [
-            {
-                "lat": t["lat"],
-                "lon": t["lng"]
-            }
-            for t in api_daten_sortiert
-            if t.get("lat") is not None
-            and t.get("lng") is not None
-        ]
-
-        if karten_punkte:
-            st.map(pd.DataFrame(karten_punkte))
-        else:
-            st.info(
-                "Keine Kartenkoordinaten vorhanden."
-            )
-
-        for nummer, t in enumerate(api_daten_sortiert, 1):
-
-            with st.container(border=True):
-
-                st.subheader(
-                    f"{nummer}. {t.get('name', 'Tankstelle')}"
-                )
-
-                adresse = (
-                    f"{t.get('street', '')} "
-                    f"{t.get('houseNumber', '')}, "
-                    f"{t.get('place', '')}"
-                )
-
-                st.write(f"📍 {adresse.strip(' ,')}")
-
-                entfernung = t.get("dist")
-
-                if entfernung is not None:
-                    st.write(
-                        f"📏 Entfernung: {entfernung} km"
-                    )
-
-                if t.get("isOpen") is True:
-                    st.write("🟢 Geöffnet")
-                elif t.get("isOpen") is False:
-                    st.write("🔴 Geschlossen")
-
-                preis = t.get("price")
-
-                if gueltiger_preis(t):
-                    st.metric(
-                        "Preis pro Liter",
-                        f"{preis:.3f} €"
-                    )
-                else:
-                    st.info("Preis nicht verfügbar.")
-
-                api_id = str(t.get("id", ""))
-
-                if api_id:
-
-                    if api_id in api_favoriten_ids:
-
-                        if st.button(
-                            "⭐ Aus Favoriten entfernen",
-                            key=f"api_entfernen_{api_id}"
-                        ):
-                            database.remove_api_favorit(api_id)
-                            st.rerun()
-
-                    else:
-
-                        if st.button(
-                            "☆ Zu Favoriten hinzufügen",
-                            key=f"api_hinzufuegen_{api_id}"
-                        ):
-                            database.add_api_favorit(t)
-                            st.rerun()
-
-    else:
-        st.info(
-            "Noch keine Live-Tankstellen gefunden."
-        )
-
-    st.divider()
-    st.subheader("💾 Gespeicherte Tankstellen")
-
-    if tankstellen:
-
-        suchtext = st.text_input(
-            "🔎 Tankstelle oder Ort suchen"
-        )
-
-        gefilterte = [
-            t for t in tankstellen
-            if suchtext.lower() in t["name"].lower()
-            or suchtext.lower() in t["ort"].lower()
-        ]
-
-        orte = sorted(
-            set(t["ort"] for t in gefilterte)
-        )
-
-        ort_filter = st.selectbox(
-            "Nach Ort filtern",
-            ["Alle Orte"] + orte
-        )
-
-        if ort_filter != "Alle Orte":
-            gefilterte = [
-                t for t in gefilterte
-                if t["ort"] == ort_filter
-            ]
-
-        sortierung = st.selectbox(
-            "Sortierung",
-            [
-                "Name",
-                "Günstigste zuerst",
-                "Teuerste zuerst"
-            ]
-        )
-
-        if sortierung == "Name":
-            gefilterte.sort(
-                key=lambda t: t["name"].lower()
-            )
-
-        elif sortierung == "Günstigste zuerst":
-            gefilterte.sort(
-                key=lambda t: t[kraftstoff]
-            )
-
-        else:
-            gefilterte.sort(
-                key=lambda t: t[kraftstoff],
-                reverse=True
-            )
-
-        for t in gefilterte:
-
-            with st.container(border=True):
-
-                st.subheader(t["name"])
-                st.write(f"📍 {t['ort']}")
-
-                st.metric(
-                    f"{kraftstoff.upper()}-Preis",
-                    f"{t[kraftstoff]:.3f} €"
-                )
-
-                tankstelle_id = t["id"]
-
-                if tankstelle_id in favoriten:
-
-                    if st.button(
-                        "⭐ Favorit entfernen",
-                        key=f"entfernen_{tankstelle_id}"
-                    ):
-                        database.remove_favorit(tankstelle_id)
-                        st.rerun()
-
-                else:
-
-                    if st.button(
-                        "☆ Favorit hinzufügen",
-                        key=f"favorit_{tankstelle_id}"
-                    ):
-                        database.add_favorit(tankstelle_id)
-                        st.rerun()
-
-                if st.checkbox(
-                    "Löschen vorbereiten",
-                    key=f"check_{tankstelle_id}"
-                ):
-
-                    if st.button(
-                        "🗑️ Tankstelle endgültig löschen",
-                        key=f"loeschen_{tankstelle_id}"
-                    ):
-                        database.delete_tankstelle(tankstelle_id)
-                        st.rerun()
-
-        csv = pd.DataFrame(
-            gefilterte
-        ).to_csv(index=False).encode("utf-8-sig")
-
-        st.download_button(
-            "📥 Tankstellen als CSV herunterladen",
-            data=csv,
-            file_name="fuelsmart_tankstellen.csv",
-            mime="text/csv"
-        )
-
-    else:
-        st.info(
-            "Noch keine eigenen Tankstellen gespeichert."
-        )
-
-
-# ==========================================
-# PREISVERGLEICH
-# ==========================================
-
-elif seite == "Preisvergleich":
-
-    st.title("📊 Preisvergleich")
-
-    st.write(
-        f"Vergleiche aktuelle {kraftstoff.upper()}-Preise."
-    )
-
-    if preis_daten:
-
-        sortierte = sorted(
-            preis_daten,
-            key=lambda t: t["price"]
-        )
-
-        daten = pd.DataFrame([
-            {
-                "Tankstelle": t.get("name", "Unbekannt"),
-                "Ort": t.get("place", "Unbekannt"),
-                "Preis (€)": t["price"]
-            }
-            for t in sortierte
-        ])
-
-        st.dataframe(
-            daten,
-            use_container_width=True,
-            hide_index=True
-        )
-
-        st.subheader("📊 Preisübersicht")
-
-        diagramm = pd.DataFrame([
-            {
-                "Tankstelle": t.get("name", "Unbekannt"),
-                "Preis": t["price"]
-            }
-            for t in sortierte[:10]
-        ])
-
-        st.bar_chart(
-            diagramm.set_index("Tankstelle")
-        )
-
-        guenstigste = sortierte[0]
-        teuerste = sortierte[-1]
-
-        st.subheader("💰 Ersparnis berechnen")
-
-        liter = st.number_input(
-            "Wie viele Liter möchtest du tanken?",
-            min_value=1.0,
-            value=50.0,
-            step=1.0
-        )
-
-        ersparnis = (
-            teuerste["price"] - guenstigste["price"]
-        ) * liter
-
-        col1, col2 = st.columns(2)
-
-        col1.metric(
-            "Günstigster Preis",
-            f"{guenstigste['price']:.3f} €"
-        )
-
-        col2.metric(
-            "Teuerster Preis",
-            f"{teuerste['price']:.3f} €"
-        )
-
-        st.success(
-            f"Du kannst bis zu {ersparnis:.2f} € sparen, "
-            f"wenn du {liter:.0f} Liter bei "
-            f"{guenstigste.get('name', 'der günstigsten Tankstelle')} "
-            f"statt bei "
-            f"{teuerste.get('name', 'der teuersten Tankstelle')} tankst."
-        )
-
-    else:
-        st.warning(
-            "Keine Live-Preise vorhanden."
-        )
-
-
-# ==========================================
-# TANKKOSTEN
-# ==========================================
-
-elif seite == "Tankkosten":
-
-    st.title("🧮 Tankkosten berechnen")
-
-    st.write(
-        "Berechne die Kosten deiner Tankfüllung."
-    )
-
-    liter = st.number_input(
-        "Wie viele Liter möchtest du tanken?",
-        min_value=1.0,
-        value=50.0,
-        step=1.0
-    )
-
-    live_preise = [
-        t["price"]
-        for t in preis_daten
-    ]
-
-    standard_preis = (
-        min(live_preise)
-        if live_preise
-        else 1.629
-    )
-
-    preis = st.number_input(
-        "Preis pro Liter in Euro",
-        min_value=0.01,
-        value=float(standard_preis),
-        step=0.001,
-        format="%.3f"
-    )
-
-    gesamtkosten = liter * preis
-
-    st.metric(
-        "Gesamtkosten",
-        f"{gesamtkosten:.2f} €"
-    )
-
-
-# ==========================================
-# FAVORITEN
-# ==========================================
-
-elif seite == "Favoriten":
-
-    st.title("⭐ Deine Favoriten")
-
-    st.subheader("🌍 Deine Live-Tankstellen")
-
-    api_favoriten = database.get_api_favoriten()
-
-    if api_favoriten:
-
-        api_key = st.secrets.get(
-            "TANKERKOENIG_API_KEY", ""
-        )
-
-        if st.button("🔄 Favoritenpreise aktualisieren"):
-            st.session_state["favoriten_preise"] = {}
-
-        if "favoriten_preise" not in st.session_state:
-            st.session_state["favoriten_preise"] = {}
-
-        for t in api_favoriten:
-
-            api_id = str(t["tankstelle_id"])
-
-            if api_id not in st.session_state["favoriten_preise"]:
-
-                if api_key:
-                    live_tankstelle = (
-                        tankerkonig.favorit_preis_abrufen(
-                            api_key,
-                            api_id
-                        )
-                    )
-                else:
-                    live_tankstelle = None
-
-                st.session_state["favoriten_preise"][api_id] = (
-                    live_tankstelle
-                )
-
-            live_tankstelle = (
-                st.session_state["favoriten_preise"][api_id]
-            )
-
-            with st.container(border=True):
-
-                st.subheader(t["name"])
-
-                adresse = (
-                    f"{t.get('street', '')} "
-                    f"{t.get('house_number', '')}, "
-                    f"{t.get('place', '')}"
-                )
-
-                st.write(f"📍 {adresse.strip(' ,')}")
-
-                if live_tankstelle:
-
-                    preis = live_tankstelle.get(kraftstoff)
-
-                    if (
-                        isinstance(preis, (int, float))
-                        and preis > 0
-                    ):
-                        st.metric(
-                            f"Aktueller {kraftstoff.upper()}-Preis",
-                            f"{preis:.3f} €"
-                        )
-                    else:
-                        st.info(
-                            "Kein aktueller Preis verfügbar."
-                        )
-
-                else:
-                    st.info(
-                        "Live-Preis konnte nicht geladen werden."
-                    )
-
-                if st.button(
-                    "⭐ Aus Favoriten entfernen",
-                    key=f"api_fav_seite_{api_id}"
+961
+962
+963
+964
+965
+966
+967
+968
+969
+970
+971
+972
+973
+974
+975
+976
+977
+978
+979
+980
+981
+982
+983
+984
+985
+986
+987
+988
+989
+990
+991
+992
+993
+994
+995
+996
+997
+998
+999
+1000
+1001
+1002
+1003
+1004
+1005
+1006
+1007
+1008
+1009
+1010
+1011
+1012
+1013
+1014
+1015
+1016
+1017
+1018
+1019
+1020
+1021
+1022
+1023
+1024
+1025
+1026
+1027
+1028
+1029
+1030
+1031
+1032
+1033
+1034
+1035
+1036
+1037
+1038
+1039
+1040
+1041
+1042
+1043
+1044
+1045
+1046
+1047
+1048
+1049
+1050
+1051
+1052
+1053
+1054
+1055
+1056
+1057
+1058
+1059
+1060
+1061
+1062
+1063
+1064
+1065
+1066
+1067
+1068
+1069
+1070
+1071
+1072
+1073
+1074
+1075
+1076
+1077
+1078
+1079
+1080
+1081
+1082
                 ):
                     database.remove_api_favorit(api_id)
                     st.session_state["favoriten_preise"].pop(
