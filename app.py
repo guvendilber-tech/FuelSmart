@@ -1,32 +1,11 @@
-
-import streamlit as st
-from streamlit_autorefresh import st_autorefresh
-import pandas as pd
-import database
-import tankerkonig
-
-from datetime import datetime
-from pathlib import Path
-from html import escape
-from PIL import Image
-
-
-# ==========================================
-# APP-ICON UND SEITENEINSTELLUNGEN
-# ==========================================
-
 ICON_PATH = Path(__file__).with_name("fuelsmart_icon.png")
 
-print("ICON-DATEI:", ICON_PATH)
-print("ICON GEFUNDEN:", ICON_PATH.is_file())
+if not ICON_PATH.is_file():
+    raise FileNotFoundError(
+        f"FuelSmart-Logo fehlt: {ICON_PATH}"
+    )
 
-if ICON_PATH.is_file():
-    try:
-        app_icon = Image.open(ICON_PATH).convert("RGBA")
-    except Exception:
-        app_icon = "⛽"
-else:
-    app_icon = "⛽"
+app_icon = Image.open(ICON_PATH).convert("RGBA")
 
 st.set_page_config(
     page_title="FuelSmart | Smarter tanken",
