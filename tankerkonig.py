@@ -2,7 +2,54 @@
 import requests
 
 
+# ==========================================
+# STANDORTSUCHE: STADT ODER GENAUE ADRESSE
+# ==========================================
+
 def ort_zu_koordinaten(ort):
+    ort = ort.strip()
+
+    if not ort:
+        return None, None
+
+    # Zuerst über OpenStreetMap nach dem
+    # eingegebenen Standort suchen.
+    url = "https://nominatim.openstreetmap.org/search"
+
+    parameter = {
+        "q": ort,
+        "format": "json",
+        "limit": 1,
+        "countrycodes": "de",
+        "addressdetails": 1
+    }
+
+    headers = {
+        "User-Agent": "FuelSmart-Studentenprojekt/1.0"
+    }
+
+    try:
+        antwort = requests.get(
+            url,
+            params=parameter,
+            headers=headers,
+            timeout=15
+        )
+        antwort.raise_for_status()
+
+        ergebnisse = antwort.json()
+
+        if ergebnisse:
+            latitude = float(ergebnisse[0]["lat"])
+            longitude = float(ergebnisse[0]["lon"])
+
+            return latitude, longitude
+
+    except (requests.RequestException, ValueError, KeyError) as fehler:
+        print("Fehler bei der Adresssuche:", fehler)
+
+    # Falls die genaue Suche nichts findet,
+    # versuchen wir die bisherige Städtesuche.
     url = "https://geocoding-api.open-meteo.com/v1/search"
 
     parameter = {
@@ -31,10 +78,14 @@ def ort_zu_koordinaten(ort):
 
         return latitude, longitude
 
-    except requests.RequestException as fehler:
+    except (requests.RequestException, ValueError, KeyError) as fehler:
         print("Fehler bei der Ortssuche:", fehler)
         return None, None
 
+
+# ==========================================
+# TANKSTELLEN ÜBER TANKERKÖNIG SUCHEN
+# ==========================================
 
 def tankstellen_suchen(
     api_key,
@@ -79,38 +130,11 @@ def tankstellen_suchen(
         return None, "Ungültige Antwort von der API."
 
 
-if __name__ == "__main__":
-    print("FuelSmart – Tankstellensuche testen")
-
-    lat, lng = ort_zu_koordinaten("Ingolstadt")
-
-    if lat is not None:
-        print("Standort gefunden!")
-
-        api_key = "00000000-0000-0000-0000-000000000002"
-
-        tankstellen, fehler = tankstellen_suchen(
-            api_key,
-            lat,
-            lng,
-            radius=10,
-            kraftstoff="e10"
-        )
-
-        if fehler:
-            print("Fehler:", fehler)
-        else:
-            print("Gefundene Tankstellen:", len(tankstellen))
-
-            for tankstelle in tankstellen:
-                print(tankstelle)
-
-    else:
-        print("Ort konnte nicht gefunden werden.")
+# ==========================================
+# LIVE-PREISE FÜR FAVORITEN
+# ==========================================
 
 def favorit_preis_abrufen(api_key, tankstelle_id):
-    import requests
-
     url = "https://creativecommons.tankerkoenig.de/json/detail.php"
 
     parameter = {
@@ -136,4 +160,23 @@ def favorit_preis_abrufen(api_key, tankstelle_id):
     except (requests.RequestException, ValueError) as fehler:
         print("Fehler beim Abrufen des Favoriten:", fehler)
         return None
+
+
+# ==========================================
+# EINFACHER TEST
+# ==========================================
+
+if __name__ == "__main__":
+    print("FuelSmart – Standortsuche testen")
+
+    test_adresse = "Theresienstraße 12, Ingolstadt"
+
+    lat, lng = ort_zu_koordinaten(test_adresse)
+
+    if lat is not None:
+        print("Standort gefunden!")
+        print("Breitengrad:", lat)
+        print("Längengrad:", lng)
+    else:
+        print("Standort konnte nicht gefunden werden.")
 
