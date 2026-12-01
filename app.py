@@ -12,7 +12,7 @@ from PIL import Image
 
 
 # ==========================================
-# SEITENEINSTELLUNGEN UND LOGO
+# APP-ICON UND SEITENEINSTELLUNGEN
 # ==========================================
 
 ICON_PATH = Path(__file__).with_name("fuelsmart_icon.png")
@@ -42,9 +42,9 @@ database.init_db()
 # DESIGN
 # ==========================================
 
-st.markdown("""
+st.markdown(
+    """
 <style>
-
 :root {
     color-scheme: light;
 }
@@ -76,7 +76,7 @@ h1, h2, h3 {
 }
 
 [data-testid="stMetric"] {
-    background-color: white;
+    background: #ffffff;
     padding: 20px;
     border-radius: 18px;
     border: 1px solid #e1edf4;
@@ -112,34 +112,38 @@ h1, h2, h3 {
         #123e5e 65%,
         #087e84 100%
     );
-    color: white;
+    color: #ffffff;
     margin-bottom: 25px;
 }
 
 .fs-hero h1 {
-    color: white !important;
+    color: #ffffff !important;
     font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 750;
+    line-height: 1.2;
+    margin: 20px 0;
 }
 
 .fs-hero p {
     color: #d8eaf2;
+    font-size: 16px;
 }
 
 .fs-tag {
     display: inline-block;
     background: rgba(0,218,206,.16);
     color: #90fff1;
-    padding: 7px 12px;
+    padding: 9px 14px;
     border-radius: 999px;
     margin-top: 20px;
 }
 
-.fs-table-wrap {
+.fs-price-wrap {
     max-height: 480px;
     overflow: auto;
     border: 1px solid #dce8f0;
-    border-radius: 12px;
-    background: white;
+    border-radius: 14px;
+    background: #ffffff;
 }
 
 .fs-price-table {
@@ -162,6 +166,12 @@ h1, h2, h3 {
 .fs-price-table th {
     background: #e8f4f6 !important;
     font-weight: 700;
+    position: sticky;
+    top: 0;
+}
+
+.fs-price-table tr:hover td {
+    background: #edf8fa !important;
 }
 
 @media (max-width: 700px) {
@@ -182,9 +192,10 @@ h1, h2, h3 {
 #MainMenu, footer {
     visibility: hidden;
 }
-
 </style>
-""", unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True
+)
 
 
 # ==========================================
@@ -387,28 +398,29 @@ preis_daten = [
 
 if seite == "Dashboard":
 
+    # HTML bewusst ohne Einrückung innerhalb
+    # des Strings, damit kein Codekasten entsteht.
+
+    dashboard_html = (
+        '<div class="fs-hero">'
+        '<div style="color:#75e8e4;font-weight:bold">'
+        'FUELSMART · LIVE-SPRITPREISE'
+        '</div>'
+        '<h1>Smarter tanken.<br>Mehr sparen.</h1>'
+        '<p>'
+        'Vergleiche aktuelle Kraftstoffpreise, '
+        'entdecke günstige Tankstellen und '
+        'behalte deine Favoriten im Blick.'
+        '</p>'
+        '<span class="fs-tag">'
+        f'📍 {escape(ort_suche)} · '
+        f'{kraftstoff.upper()} · {umkreis} km'
+        '</span>'
+        '</div>'
+    )
+
     st.markdown(
-        f"""
-        <div class="fs-hero">
-            <div style="color:#75e8e4;font-weight:bold">
-                FUELSMART · LIVE-SPRITPREISE
-            </div>
-
-            <h1>Smarter tanken. Mehr sparen.</h1>
-
-            <p>
-                Vergleiche aktuelle Kraftstoffpreise,
-                entdecke günstige Tankstellen und
-                behalte deine Favoriten im Blick.
-            </p>
-
-            <span class="fs-tag">
-                📍 {escape(ort_suche)} ·
-                {kraftstoff.upper()} ·
-                {umkreis} km
-            </span>
-        </div>
-        """,
+        dashboard_html,
         unsafe_allow_html=True
     )
 
@@ -445,7 +457,9 @@ if seite == "Dashboard":
 
         st.divider()
 
-        st.subheader("🏆 Top 3 – Günstigste Tankstellen")
+        st.subheader(
+            "🏆 Top 3 – Günstigste Tankstellen"
+        )
 
         top_drei = sorted(
             preis_daten,
@@ -457,7 +471,8 @@ if seite == "Dashboard":
             with st.container(border=True):
 
                 st.write(
-                    f"**{nummer}. {t.get('name', 'Tankstelle')}**"
+                    f"**{nummer}. "
+                    f"{t.get('name', 'Tankstelle')}**"
                 )
 
                 st.write(
@@ -489,13 +504,18 @@ if seite == "Dashboard":
 elif seite == "Tankstellen":
 
     st.title("⛽ Alle Tankstellen")
-    st.write("Finde günstige Tankstellen in deiner Umgebung.")
+    st.write(
+        "Finde günstige Tankstellen in deiner Umgebung."
+    )
 
     if api_daten:
 
         sortierung_api = st.selectbox(
             "Tankstellen sortieren nach:",
-            ["Günstigster Preis", "Kürzeste Entfernung"]
+            [
+                "Günstigster Preis",
+                "Kürzeste Entfernung"
+            ]
         )
 
         if sortierung_api == "Günstigster Preis":
@@ -504,7 +524,9 @@ elif seite == "Tankstellen":
                 api_daten,
                 key=lambda t: (
                     not gueltiger_preis(t),
-                    t["price"] if gueltiger_preis(t) else 999
+                    t["price"]
+                    if gueltiger_preis(t)
+                    else 999
                 )
             )
 
@@ -514,16 +536,22 @@ elif seite == "Tankstellen":
                 api_daten,
                 key=lambda t: (
                     t.get("dist")
-                    if isinstance(t.get("dist"), (int, float))
+                    if isinstance(
+                        t.get("dist"),
+                        (int, float)
+                    )
                     else 999
                 )
             )
 
         st.success(
-            f"{len(api_daten_sortiert)} Tankstellen gefunden!"
+            f"{len(api_daten_sortiert)} "
+            "Tankstellen gefunden!"
         )
 
-        st.subheader("🗺️ Tankstellen auf der Karte")
+        st.subheader(
+            "🗺️ Tankstellen auf der Karte"
+        )
 
         karten_punkte = [
             {
@@ -536,19 +564,26 @@ elif seite == "Tankstellen":
         ]
 
         if karten_punkte:
-            st.map(pd.DataFrame(karten_punkte))
+
+            st.map(
+                pd.DataFrame(karten_punkte)
+            )
 
         else:
             st.info(
                 "Keine Kartenkoordinaten vorhanden."
             )
 
-        for nummer, t in enumerate(api_daten_sortiert, 1):
+        for nummer, t in enumerate(
+            api_daten_sortiert,
+            1
+        ):
 
             with st.container(border=True):
 
                 st.subheader(
-                    f"{nummer}. {t.get('name', 'Tankstelle')}"
+                    f"{nummer}. "
+                    f"{t.get('name', 'Tankstelle')}"
                 )
 
                 adresse = (
@@ -565,7 +600,8 @@ elif seite == "Tankstellen":
 
                 if entfernung is not None:
                     st.write(
-                        f"📏 Entfernung: {entfernung} km"
+                        f"📏 Entfernung: "
+                        f"{entfernung} km"
                     )
 
                 if t.get("isOpen") is True:
@@ -575,6 +611,7 @@ elif seite == "Tankstellen":
                     st.write("🔴 Geschlossen")
 
                 if gueltiger_preis(t):
+
                     st.metric(
                         "Preis pro Liter",
                         f"{t['price']:.3f} €"
@@ -585,7 +622,9 @@ elif seite == "Tankstellen":
                         "Preis nicht verfügbar."
                     )
 
-                api_id = str(t.get("id", ""))
+                api_id = str(
+                    t.get("id", "")
+                )
 
                 if api_id:
 
@@ -595,7 +634,11 @@ elif seite == "Tankstellen":
                             "⭐ Aus Favoriten entfernen",
                             key=f"api_entfernen_{api_id}"
                         ):
-                            database.remove_api_favorit(api_id)
+
+                            database.remove_api_favorit(
+                                api_id
+                            )
+
                             st.rerun()
 
                     else:
@@ -604,7 +647,9 @@ elif seite == "Tankstellen":
                             "☆ Zu Favoriten hinzufügen",
                             key=f"api_hinzufuegen_{api_id}"
                         ):
+
                             database.add_api_favorit(t)
+
                             st.rerun()
 
     else:
@@ -613,7 +658,10 @@ elif seite == "Tankstellen":
         )
 
     st.divider()
-    st.subheader("💾 Gespeicherte Tankstellen")
+
+    st.subheader(
+        "💾 Gespeicherte Tankstellen"
+    )
 
     if tankstellen:
 
@@ -623,12 +671,20 @@ elif seite == "Tankstellen":
 
         gefilterte = [
             t for t in tankstellen
-            if suchtext.lower() in t["name"].lower()
-            or suchtext.lower() in t["ort"].lower()
+            if (
+                suchtext.lower()
+                in t["name"].lower()
+                or
+                suchtext.lower()
+                in t["ort"].lower()
+            )
         ]
 
         orte = sorted(
-            set(t["ort"] for t in gefilterte)
+            set(
+                t["ort"]
+                for t in gefilterte
+            )
         )
 
         ort_filter = st.selectbox(
@@ -637,6 +693,7 @@ elif seite == "Tankstellen":
         )
 
         if ort_filter != "Alle Orte":
+
             gefilterte = [
                 t for t in gefilterte
                 if t["ort"] == ort_filter
@@ -674,8 +731,13 @@ elif seite == "Tankstellen":
 
             with st.container(border=True):
 
-                st.subheader(t["name"])
-                st.write(f"📍 {t['ort']}")
+                st.subheader(
+                    t["name"]
+                )
+
+                st.write(
+                    f"📍 {t['ort']}"
+                )
 
                 st.metric(
                     f"{kraftstoff.upper()}-Preis",
@@ -690,7 +752,11 @@ elif seite == "Tankstellen":
                         "⭐ Favorit entfernen",
                         key=f"entfernen_{tankstelle_id}"
                     ):
-                        database.remove_favorit(tankstelle_id)
+
+                        database.remove_favorit(
+                            tankstelle_id
+                        )
+
                         st.rerun()
 
                 else:
@@ -699,7 +765,11 @@ elif seite == "Tankstellen":
                         "☆ Favorit hinzufügen",
                         key=f"favorit_{tankstelle_id}"
                     ):
-                        database.add_favorit(tankstelle_id)
+
+                        database.add_favorit(
+                            tankstelle_id
+                        )
+
                         st.rerun()
 
                 if st.checkbox(
@@ -711,14 +781,18 @@ elif seite == "Tankstellen":
                         "🗑️ Tankstelle endgültig löschen",
                         key=f"loeschen_{tankstelle_id}"
                     ):
-                        database.delete_tankstelle(tankstelle_id)
+
+                        database.delete_tankstelle(
+                            tankstelle_id
+                        )
+
                         st.rerun()
 
-        csv = pd.DataFrame(
-            gefilterte
-        ).to_csv(
-            index=False
-        ).encode("utf-8-sig")
+        csv = (
+            pd.DataFrame(gefilterte)
+            .to_csv(index=False)
+            .encode("utf-8-sig")
+        )
 
         st.download_button(
             "📥 Tankstellen als CSV herunterladen",
@@ -742,7 +816,8 @@ elif seite == "Preisvergleich":
     st.title("📊 Preisvergleich")
 
     st.write(
-        f"Vergleiche aktuelle {kraftstoff.upper()}-Preise."
+        f"Vergleiche aktuelle "
+        f"{kraftstoff.upper()}-Preise."
     )
 
     if preis_daten:
@@ -752,22 +827,34 @@ elif seite == "Preisvergleich":
             key=lambda t: t["price"]
         )
 
-        # Tabelle mit festgelegten Farben.
-        # Dadurch kein Weiß-auf-Weiß-Problem.
+        # Tabelle mit festen Farben
+        # statt Streamlit-Dataframe-Theme.
 
         tabellenzeilen = ""
 
         for t in sortierte:
 
             name = escape(
-                str(t.get("name", "Unbekannt"))
+                str(
+                    t.get(
+                        "name",
+                        "Unbekannt"
+                    )
+                )
             )
 
             ort = escape(
-                str(t.get("place", "Unbekannt"))
+                str(
+                    t.get(
+                        "place",
+                        "Unbekannt"
+                    )
+                )
             )
 
-            preis_text = f"{t['price']:.3f} €"
+            preis_text = (
+                f"{t['price']:.3f} €"
+            )
 
             tabellenzeilen += (
                 "<tr>"
@@ -778,7 +865,7 @@ elif seite == "Preisvergleich":
             )
 
         html_tabelle = (
-            '<div class="fs-table-wrap">'
+            '<div class="fs-price-wrap">'
             '<table class="fs-price-table">'
             '<thead>'
             '<tr>'
@@ -799,7 +886,9 @@ elif seite == "Preisvergleich":
 
         st.divider()
 
-        st.subheader("📊 Preisübersicht")
+        st.subheader(
+            "📊 Preisübersicht"
+        )
 
         diagramm = pd.DataFrame([
             {
@@ -812,8 +901,8 @@ elif seite == "Preisvergleich":
             for t in sortierte[:10]
         ])
 
-        # Altair-Diagramm mit eigenen Farben.
-        # Keine Abhängigkeit vom dunklen Streamlit-Theme.
+        # Eigenes Diagramm mit festen
+        # Farben für Balken und Beschriftung.
 
         chart = (
             alt.Chart(
@@ -878,7 +967,9 @@ elif seite == "Preisvergleich":
         guenstigste = sortierte[0]
         teuerste = sortierte[-1]
 
-        st.subheader("💰 Ersparnis berechnen")
+        st.subheader(
+            "💰 Ersparnis berechnen"
+        )
 
         liter = st.number_input(
             "Wie viele Liter möchtest du tanken?",
@@ -905,11 +996,13 @@ elif seite == "Preisvergleich":
         )
 
         st.success(
-            f"Du kannst bis zu {ersparnis:.2f} € sparen, "
+            f"Du kannst bis zu "
+            f"{ersparnis:.2f} € sparen, "
             f"wenn du {liter:.0f} Liter bei "
             f"{guenstigste.get('name', 'der günstigsten Tankstelle')} "
             f"statt bei "
-            f"{teuerste.get('name', 'der teuersten Tankstelle')} tankst."
+            f"{teuerste.get('name', 'der teuersten Tankstelle')} "
+            f"tankst."
         )
 
     else:
@@ -924,7 +1017,9 @@ elif seite == "Preisvergleich":
 
 elif seite == "Tankkosten":
 
-    st.title("🧮 Tankkosten berechnen")
+    st.title(
+        "🧮 Tankkosten berechnen"
+    )
 
     st.write(
         "Berechne die Kosten deiner Tankfüllung."
@@ -956,7 +1051,9 @@ elif seite == "Tankkosten":
         format="%.3f"
     )
 
-    gesamtkosten = liter * preis
+    gesamtkosten = (
+        liter * preis
+    )
 
     st.metric(
         "Gesamtkosten",
@@ -970,11 +1067,17 @@ elif seite == "Tankkosten":
 
 elif seite == "Favoriten":
 
-    st.title("⭐ Deine Favoriten")
+    st.title(
+        "⭐ Deine Favoriten"
+    )
 
-    st.subheader("🌍 Deine Live-Tankstellen")
+    st.subheader(
+        "🌍 Deine Live-Tankstellen"
+    )
 
-    api_favoriten = database.get_api_favoriten()
+    api_favoriten = (
+        database.get_api_favoriten()
+    )
 
     if api_favoriten:
 
@@ -986,10 +1089,19 @@ elif seite == "Favoriten":
         if st.button(
             "🔄 Favoritenpreise aktualisieren"
         ):
-            st.session_state["favoriten_preise"] = {}
 
-        if "favoriten_preise" not in st.session_state:
-            st.session_state["favoriten_preise"] = {}
+            st.session_state[
+                "favoriten_preise"
+            ] = {}
+
+        if (
+            "favoriten_preise"
+            not in st.session_state
+        ):
+
+            st.session_state[
+                "favoriten_preise"
+            ] = {}
 
         for t in api_favoriten:
 
@@ -997,7 +1109,10 @@ elif seite == "Favoriten":
                 t["tankstelle_id"]
             )
 
-            if api_id not in st.session_state["favoriten_preise"]:
+            if (
+                api_id not in
+                st.session_state["favoriten_preise"]
+            ):
 
                 if api_key:
 
@@ -1011,12 +1126,14 @@ elif seite == "Favoriten":
                 else:
                     live_tankstelle = None
 
-                st.session_state["favoriten_preise"][api_id] = (
-                    live_tankstelle
-                )
+                st.session_state[
+                    "favoriten_preise"
+                ][api_id] = live_tankstelle
 
             live_tankstelle = (
-                st.session_state["favoriten_preise"][api_id]
+                st.session_state[
+                    "favoriten_preise"
+                ][api_id]
             )
 
             with st.container(border=True):
@@ -1042,12 +1159,16 @@ elif seite == "Favoriten":
                     )
 
                     if (
-                        isinstance(preis, (int, float))
+                        isinstance(
+                            preis,
+                            (int, float)
+                        )
                         and preis > 0
                     ):
 
                         st.metric(
-                            f"Aktueller {kraftstoff.upper()}-Preis",
+                            f"Aktueller "
+                            f"{kraftstoff.upper()}-Preis",
                             f"{preis:.3f} €"
                         )
 
@@ -1070,7 +1191,9 @@ elif seite == "Favoriten":
                         api_id
                     )
 
-                    st.session_state["favoriten_preise"].pop(
+                    st.session_state[
+                        "favoriten_preise"
+                    ].pop(
                         api_id,
                         None
                     )
@@ -1079,7 +1202,8 @@ elif seite == "Favoriten":
 
     else:
         st.info(
-            "Noch keine Live-Tankstellen als Favorit gespeichert."
+            "Noch keine Live-Tankstellen "
+            "als Favorit gespeichert."
         )
 
     st.divider()
@@ -1135,13 +1259,18 @@ elif seite == "Favoriten":
 
 elif seite == "Tankstelle hinzufügen":
 
-    st.title("➕ Neue Tankstelle hinzufügen")
-
-    st.write(
-        "Hier kannst du eine eigene Tankstelle speichern."
+    st.title(
+        "➕ Neue Tankstelle hinzufügen"
     )
 
-    with st.form("tankstelle_formular"):
+    st.write(
+        "Hier kannst du eine eigene "
+        "Tankstelle speichern."
+    )
+
+    with st.form(
+        "tankstelle_formular"
+    ):
 
         name = st.text_input(
             "Name der Tankstelle"
@@ -1175,13 +1304,18 @@ elif seite == "Tankstelle hinzufügen":
             format="%.3f"
         )
 
-        abgesendet = st.form_submit_button(
-            "Tankstelle speichern"
+        abgesendet = (
+            st.form_submit_button(
+                "Tankstelle speichern"
+            )
         )
 
         if abgesendet:
 
-            if name.strip() and ort.strip():
+            if (
+                name.strip()
+                and ort.strip()
+            ):
 
                 database.add_tankstelle(
                     name.strip(),
@@ -1192,13 +1326,13 @@ elif seite == "Tankstelle hinzufügen":
                 )
 
                 st.success(
-                    "Tankstelle wurde erfolgreich gespeichert!"
+                    "Tankstelle wurde "
+                    "erfolgreich gespeichert!"
                 )
 
                 st.rerun()
 
             else:
-
                 st.error(
                     "Bitte Name und Ort eingeben."
                 )
