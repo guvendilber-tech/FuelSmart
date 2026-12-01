@@ -689,6 +689,7 @@ if letzte_aktualisierung:
         f"🕒 Zuletzt aktualisiert: {letzte_aktualisierung} Uhr"
     )
 
+
 if st.sidebar.button("📍 Standort prüfen"):
 
     lat, lng = tankerkonig.ort_zu_koordinaten(
@@ -696,14 +697,31 @@ if st.sidebar.button("📍 Standort prüfen"):
     )
 
     if lat is not None:
-        st.sidebar.success("Standort gefunden")
+        st.sidebar.markdown(
+            """
+            <div style="
+                background-color: #D1FAE5;
+                color: #065F46;
+                padding: 12px;
+                border-radius: 8px;
+                font-weight: 600;
+                margin-top: 10px;
+            ">
+                ✅ Standort gefunden
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
         st.sidebar.caption(
             f"Koordinaten: {lat:.4f}, {lng:.4f}"
         )
+
     else:
         st.sidebar.error(
             "Standort konnte nicht gefunden werden."
         )
+
 
 
 # ==========================================
