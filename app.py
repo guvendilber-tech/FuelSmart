@@ -138,7 +138,21 @@ h1, h2, h3 {
         padding: 15px;
     }
 }
+/* Preisvergleich: dunkle Schrift auf hellem Hintergrund */
+[data-testid="stDataFrame"] {
+    color: #14283c !important;
+    background-color: #ffffff !important;
+}
 
+[data-testid="stDataFrame"] * {
+    color: #14283c !important;
+}
+
+[data-testid="stVegaLiteChart"],
+[data-testid="stArrowVegaLiteChart"] {
+    background-color: #ffffff !important;
+    color: #14283c !important;
+}
 #MainMenu, footer {
     visibility: hidden;
 }
