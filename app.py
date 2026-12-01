@@ -1,4 +1,5 @@
-ICON_PATH = Path(__file__).with_name("fuelsmart_icon.png")
+from pathlib import Path
+from PIL import ImageICON_PATH = Path(__file__).with_name("fuelsmart_icon.png")
 
 if not ICON_PATH.is_file():
     raise FileNotFoundError(
