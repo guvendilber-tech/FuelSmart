@@ -9,17 +9,10 @@ from pathlib import Path
 from html import escape
 from PIL import Image
 
+ICON_PATH = Path(__file__).parent / "fuelsmart_icon.png"
 
-# ==========================================
-# FUELSMART – EINSTELLUNGEN UND LOGO
-# ==========================================
-
-ICON_PATH = Path(__file__).with_name("fuelsmart_icon.png")
-
-if ICON_PATH.is_file():
-    app_icon = Image.open(ICON_PATH).convert("RGBA")
-else:
-    app_icon = "⛽"
+with Image.open(ICON_PATH) as bild:
+    app_icon = bild.copy()
 
 st.set_page_config(
     page_title="FuelSmart | Smarter tanken",
