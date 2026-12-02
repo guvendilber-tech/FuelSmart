@@ -9,6 +9,8 @@ from pathlib import Path
 from html import escape
 from urllib.parse import quote
 from PIL import Image
+from streamlit_js_eval import get_geolocation
+
 
 
 # ==========================================
