@@ -678,10 +678,17 @@ if (
                     st.session_state["api_status"] = (
                         f"Fehler: {fehler}"
                     )
+                
                 else:
+                    offene_tankstellen = [
+                        t for t in (api_ergebnisse or [])
+                        if t.get("isOpen") is True
+                    ]
+
                     st.session_state["api_tankstellen"] = (
-                        api_ergebnisse or []
+                        offene_tankstellen
                     )
+
 
                     st.session_state["api_status"] = (
                         f"{len(api_ergebnisse or [])} "
