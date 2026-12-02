@@ -607,8 +607,11 @@ aktualisieren = st.sidebar.button(
 suchparameter = (
     ort_suche.strip().lower(),
     umkreis,
-    kraftstoff
+    kraftstoff,
+    st.session_state.get("gps_lat"),
+    st.session_state.get("gps_lng")
 )
+
 
 neue_suche_noetig = (
     st.session_state.get("api_suchparameter")
