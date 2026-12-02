@@ -8,12 +8,14 @@
   "background_color": "#F3F7FB",
   "theme_color": "#14283C",
   "lang": "de",
+
   "icons": [
-    {
-  "src": "../static/fuelsmart-app-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ]
+  {
+    "src": "../static/apple-touch-icon-180.png",
+    "sizes": "180x180",
+    "type": "image/png",
+    "purpose": "any"
+  }
+]
+
 }
