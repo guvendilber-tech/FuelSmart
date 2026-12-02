@@ -565,6 +565,19 @@ ort_suche = st.sidebar.text_input(
     value="Ingolstadt"
 )
 
+if st.sidebar.button("📍 Meinen Standort verwenden"):
+    st.session_state["gps_aktiv"] = True
+
+if st.session_state.get("gps_aktiv", False):
+    gps_daten = get_geolocation()
+
+    if gps_daten and gps_daten.get("coords"):
+        st.session_state["gps_lat"] = gps_daten["coords"]["latitude"]
+        st.session_state["gps_lng"] = gps_daten["coords"]["longitude"]
+        st.sidebar.success("📍 Standort erfolgreich ermittelt!")
+    else:
+        st.sidebar.info("Bitte erlaube den Standortzugriff im Browser.")
+
 kraftstoff = st.sidebar.selectbox(
     "Kraftstoff",
     ["e10", "super", "diesel"],
