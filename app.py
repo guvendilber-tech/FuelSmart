@@ -628,8 +628,7 @@ if (
                         lat,
                         lng,
                         radius=umkreis,
-                        kraftstoff=kraftstoff
-                    )
+                        kraftstoff={"super": "e5", "e5": "e5", "e10": "e10", "diesel": "diesel", "all": "all"}.get(kraftstoff, kraftstoff)                    )
                 )
 
                 if fehler:
