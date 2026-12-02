@@ -1,0 +1,11 @@
+{
+  "name": "FuelSmart – Smarter tanken",
+  "short_name": "FuelSmart",
+  "description": "Günstige Tankstellen in deiner Nähe finden",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F7FB",
+  "theme_color": "#14283C",
+  "lang": "de"
+}
