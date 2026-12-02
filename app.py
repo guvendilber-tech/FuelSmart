@@ -690,10 +690,12 @@ if (
                     )
 
 
+                    
                     st.session_state["api_status"] = (
-                        f"{len(api_ergebnisse or [])} "
-                        "Tankstellen gefunden"
+                        f"{len(offene_tankstellen)} "
+                        "geöffnete Tankstellen gefunden"
                     )
+
 
                     st.session_state["letzte_aktualisierung"] = (
                         datetime.now().strftime("%H:%M")
