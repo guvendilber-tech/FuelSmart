@@ -607,7 +607,7 @@ kraftstoff = st.sidebar.selectbox(
 umkreis = st.sidebar.selectbox(
     "Suchradius",
     [5, 10, 15, 20, 25],
-    index=1,
+    index=0,
     format_func=lambda km: f"{km} km"
 )
 
