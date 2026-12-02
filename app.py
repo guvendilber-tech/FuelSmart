@@ -572,27 +572,45 @@ if st.session_state.get("gps_lat") is not None:
     )
 
 
+
 if st.sidebar.button("📍 Meinen Standort verwenden"):
     st.session_state["gps_aktiv"] = True
 
 if st.session_state.get("gps_aktiv", False):
+
     gps_daten = get_geolocation()
 
-    if gps_daten and gps_daten.get("coords"):
-        st.session_state["gps_lat"] = gps_daten["coords"]["latitude"]
-        st.session_state["gps_lng"] = gps_daten["coords"]["longitude"]
-        st.sidebar.write(
-            f"📍 GPS: {st.session_state['gps_lat']:.4f}, "
-            f"{st.session_state['gps_lng']:.4f}"
+    if (
+        isinstance(gps_daten, dict)
+        and isinstance(gps_daten.get("coords"), dict)
+    ):
+        coords = gps_daten["coords"]
+
+        if (
+            coords.get("latitude") is not None
+            and coords.get("longitude") is not None
+        ):
+            st.session_state["gps_lat"] = coords["latitude"]
+            st.session_state["gps_lng"] = coords["longitude"]
+
+    if (
+        st.session_state.get("gps_lat") is not None
+        and st.session_state.get("gps_lng") is not None
+    ):
+        st.sidebar.markdown(
+            '<div style="background:#DDF7F0;color:#145A46;padding:12px;border-radius:8px;font-weight:600;">📍 Standort erfolgreich ermittelt!</div>',
+            unsafe_allow_html=True
         )
 
-        st.sidebar.markdown(
-    '<div style="background-color:#DDF7F0;color:#145A46;padding:12px;border-radius:8px;font-weight:600;">📍 Standort erfolgreich ermittelt!</div>',
-    unsafe_allow_html=True
-)
+        st.sidebar.caption(
+            "GPS-Koordinaten wurden übernommen."
+        )
 
     else:
-        st.sidebar.info("Bitte erlaube den Standortzugriff im Browser.")
+        st.sidebar.markdown(
+            '<div style="background:#FFF3D6;color:#754C00;padding:12px;border-radius:8px;">📍 Standort wird angefragt. Bitte Standortzugriff erlauben.</div>',
+            unsafe_allow_html=True
+        )
 
 kraftstoff = st.sidebar.selectbox(
     "Kraftstoff",
