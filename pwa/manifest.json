@@ -10,7 +10,7 @@
   "lang": "de",
   "icons": [
     {
-  "src": "../static/fuelsmart-neu.png"
+  "src": "../static/fuelsmart-app-icon.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
