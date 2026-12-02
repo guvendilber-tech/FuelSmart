@@ -574,7 +574,11 @@ if st.session_state.get("gps_aktiv", False):
     if gps_daten and gps_daten.get("coords"):
         st.session_state["gps_lat"] = gps_daten["coords"]["latitude"]
         st.session_state["gps_lng"] = gps_daten["coords"]["longitude"]
-        st.sidebar.success("📍 Standort erfolgreich ermittelt!")
+        st.sidebar.markdown(
+    '<div style="background-color:#DDF7F0;color:#145A46;padding:12px;border-radius:8px;font-weight:600;">📍 Standort erfolgreich ermittelt!</div>',
+    unsafe_allow_html=True
+)
+
     else:
         st.sidebar.info("Bitte erlaube den Standortzugriff im Browser.")
 
