@@ -10,7 +10,7 @@
   "lang": "de",
   "icons": [
     {
-      "src": "../static/apple-touch-icon.png",
+  "src": "../static/fuelsmart-neu.png"
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
