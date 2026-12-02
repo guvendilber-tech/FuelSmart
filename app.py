@@ -574,7 +574,7 @@ if st.session_state.get("gps_aktiv", False):
     if gps_daten and gps_daten.get("coords"):
         st.session_state["gps_lat"] = gps_daten["coords"]["latitude"]
         st.session_state["gps_lng"] = gps_daten["coords"]["longitude"]
-         st.sidebar.write(
+        st.sidebar.write(
             f"📍 GPS: {st.session_state['gps_lat']:.4f}, "
             f"{st.session_state['gps_lng']:.4f}"
         )
