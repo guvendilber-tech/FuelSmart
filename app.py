@@ -300,6 +300,19 @@ hr {
     }
 }
 
+
+/* Streamlit-Footer ausblenden */
+footer {
+    visibility: hidden !important;
+}
+
+[data-testid="stDecoration"] {
+    display: none !important;
+}
+
+#MainMenu {
+    visibility: hidden !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
