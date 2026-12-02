@@ -179,4 +179,3 @@ if __name__ == "__main__":
         print("Längengrad:", lng)
     else:
         print("Standort konnte nicht gefunden werden.")
-
