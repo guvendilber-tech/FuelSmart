@@ -26,11 +26,11 @@ else:
     app_icon = "⛽"
 
 st.set_page_config(
-    page_title="FuelSmart | Smarter tanken",
-    page_icon=app_icon,
-    layout="wide",
-    initial_sidebar_state="expanded"
+    page_title="FuelSmart",
+    page_icon="static/apple-touch-icon.png",
+    layout="wide"
 )
+
 
 refresh_count = st_autorefresh(
     interval=5 * 60 * 1000,
