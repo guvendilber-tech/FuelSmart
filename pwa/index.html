@@ -4,7 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <title>FuelSmart</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#14283C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FuelSmart">
+
   <style>
     body {
       margin: 0;
@@ -13,9 +21,11 @@
       color: #14283c;
       text-align: center;
     }
+
     main {
       padding: 48px 20px;
     }
+
     a {
       display: inline-block;
       margin-top: 20px;
@@ -28,13 +38,25 @@
     }
   </style>
 </head>
+
 <body>
   <main>
     <h1>⛽ FuelSmart</h1>
     <p>Smarter tanken und Geld sparen.</p>
+
     <a href="https://fuelsmart-7dds2cj4as7w9tbppnwu2x.streamlit.app/">
       FuelSmart öffnen
     </a>
   </main>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+          .then(() => console.log("FuelSmart Service Worker registriert"))
+          .catch((error) => console.error("Service Worker Fehler:", error));
+      });
+    }
+  </script>
 </body>
 </html>
