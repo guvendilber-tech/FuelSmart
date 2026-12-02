@@ -562,8 +562,15 @@ st.sidebar.subheader("📍 Deine Suche")
 
 ort_suche = st.sidebar.text_input(
     "Standort",
-    value="Ingolstadt"
+    value="Ingolstadt",
+    disabled=st.session_state.get("gps_aktiv", False)
 )
+
+if st.session_state.get("gps_lat") is not None:
+    st.sidebar.caption(
+        "📍 GPS-Standort aktiv – die Tankstellensuche verwendet deine aktuelle Position."
+    )
+
 
 if st.sidebar.button("📍 Meinen Standort verwenden"):
     st.session_state["gps_aktiv"] = True
