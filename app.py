@@ -629,9 +629,18 @@ if (
     with st.spinner("Aktuelle Kraftstoffpreise werden geladen..."):
 
         try:
-            lat, lng = tankerkonig.ort_zu_koordinaten(
-                ort_suche
-            )
+            
+            if (
+                st.session_state.get("gps_lat") is not None
+                and st.session_state.get("gps_lng") is not None
+            ):
+                lat = st.session_state["gps_lat"]
+                lng = st.session_state["gps_lng"]
+            else:
+                lat, lng = tankerkonig.ort_zu_koordinaten(
+                    ort_suche
+                )
+
 
             if lat is not None:
 
