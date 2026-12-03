@@ -313,6 +313,19 @@ footer {
 #MainMenu {
     visibility: hidden !important;
 }
+
+/* Streamlit-Footer ausblenden */
+footer {
+    visibility: hidden !important;
+}
+
+.stApp footer {
+    display: none !important;
+}
+
+[data-testid="stFooter"] {
+    display: none !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
